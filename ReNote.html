@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReNote - Simple Note Sharing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #ffffff;
+            --text: #2c3e50;
+            --border: #e1e8ed;
+            --primary: #3498db;
+            --secondary: #f8f9fa;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --shadow: rgba(0,0,0,0.1);
+        }
+
+        body.dark {
+            --bg: #1a1a1a;
+            --text: #e4e4e4;
+            --border: #333;
+            --secondary: #2a2a2a;
+            --shadow: rgba(255,255,255,0.05);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .header {
+            background: var(--secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .username-display {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--secondary);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-danger {
+            background: var(--error);
+            color: white;
+            border: none;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .note-info {
+            background: var(--secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .url-display {
+            font-family: monospace;
+            color: var(--primary);
+            font-size: 0.9rem;
+        }
+
+        .copy-btn {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .editor-wrapper {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px var(--shadow);
+            overflow: hidden;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 500px;
+            padding: 1.5rem;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            background: var(--secondary);
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+
+        .status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .saved-indicator {
+            display: none;
+            color: var(--success);
+            font-size: 0.85rem;
+        }
+
+        .saved-indicator.show {
+            display: block;
+        }
+
+        .theme-toggle {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 1.3rem;
+            padding: 0.3rem;
+        }
+
+        /* Login Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 40px var(--shadow);
+        }
+
+        .modal-header {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .form-toggle {
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+            color: #7f8c8d;
+        }
+
+        .form-toggle a {
+            color: var(--primary);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .form-toggle a:hover {
+            text-decoration: underline;
+        }
+
+        .my-notes {
+            background: var(--secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .my-notes h3 {
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .notes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .note-item {
+            padding: 0.75rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .note-item:hover {
+            background: var(--secondary);
+            transform: translateX(5px);
+        }
+
+        .note-preview {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.9rem;
+        }
+
+        .note-meta {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+            margin-left: 1rem;
+        }
+
+        .delete-note {
+            background: transparent;
+            border: none;
+            color: var(--error);
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+            margin-left: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+
+            .controls {
+                gap: 0.5rem;
+            }
+
+            .btn {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.85rem;
+            }
+
+            .note-info {
+                flex-direction: column;
+                gap: 0.75rem;
+                align-items: stretch;
+            }
+
+            .user-info {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            textarea {
+                min-height: 400px;
+                padding: 1rem;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal">
+            <div class="modal-header" id="modalTitle">Welcome to ReNote</div>
+            <form id="authForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Choose a username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter password" required>
+                </div>
+                <div class="error-message" id="authError"></div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="authSubmit">Login</button>
+                </div>
+                <div class="form-toggle">
+                    <span id="toggleText">Don't have an account?</span>
+                    <a id="toggleAuth">Sign up</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden">
+        <div class="header">
+            <div class="logo">📝 ReNote</div>
+            <div class="controls">
+                <div class="user-info">
+                    <span class="username-display" id="usernameDisplay"></span>
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌓</button>
+                    <button class="btn" onclick="newNote()">New Note</button>
+                    <button class="btn btn-danger" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="my-notes" id="myNotes">
+                <h3>My Notes</h3>
+                <div class="notes-list" id="notesList"></div>
+            </div>
+
+            <div class="note-info">
+                <div>
+                    <strong>Share this URL:</strong>
+                    <span class="url-display" id="noteUrl">ReNote.pw/demo</span>
+                </div>
+                <button class="btn copy-btn" onclick="copyUrl()">📋 Copy Link</button>
+            </div>
+
+            <div class="editor-wrapper">
+                <textarea id="notepad" placeholder="Start typing your note here..."></textarea>
+                <div class="footer">
+                    <div class="status">
+                        <span id="charCount">0 characters</span>
+                        <span class="saved-indicator" id="savedIndicator">✓ Saved</span>
+                    </div>
+                    <span>Auto-saves as you type</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auth state
+        let currentUser = null;
+        let isSignup = false;
+
+        // DOM elements
+        const loginModal = document.getElementById('loginModal');
+        const mainApp = document.getElementById('mainApp');
+        const authForm = document.getElementById('authForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const authSubmit = document.getElementById('authSubmit');
+        const toggleAuth = document.getElementById('toggleAuth');
+        const toggleText = document.getElementById('toggleText');
+        const authError = document.getElementById('authError');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const textarea = document.getElementById('notepad');
+        const charCount = document.getElementById('charCount');
+        const savedIndicator = document.getElementById('savedIndicator');
+        const noteUrl = document.getElementById('noteUrl');
+        const notesList = document.getElementById('notesList');
+        
+        let currentNoteId = null;
+        let saveTimeout;
+
+        // Check if user is logged in
+        function checkAuth() {
+            const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+            if (user) {
+                currentUser = user;
+                showMainApp();
+            } else {
+                showLoginModal();
+            }
+        }
+
+        // Show/hide UI
+        function showLoginModal() {
+            loginModal.classList.add('show');
+            mainApp.classList.add('hidden');
+        }
+
+        function showMainApp() {
+            loginModal.classList.remove('show');
+            mainApp.classList.remove('hidden');
+            usernameDisplay.textContent = '@' + currentUser.username;
+            loadUserNotes();
+            createNewNote();
+        }
+
+        // Toggle between login and signup
+        toggleAuth.addEventListener('click', () => {
+            isSignup = !isSignup;
+            if (isSignup) {
+                modalTitle.textContent = 'Create Account';
+                authSubmit.textContent = 'Sign Up';
+                toggleText.textContent = 'Already have an account?';
+                toggleAuth.textContent = 'Login';
+            } else {
+                modalTitle.textContent = 'Welcome Back';
+                authSubmit.textContent = 'Login';
+                toggleText.textContent = "Don't have an account?";
+                toggleAuth.textContent = 'Sign up';
+            }
+            authError.classList.remove('show');
+        });
+
+        // Handle auth form submission
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (isSignup) {
+                signup(username, password);
+            } else {
+                login(username, password);
+            }
+        });
+
+        // Signup function
+        function signup(username, password) {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            
+            if (users[username]) {
+                showError('Username already taken. Please choose another.');
+                return;
+            }
+
+            if (username.length < 3) {
+                showError('Username must be at least 3 characters.');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters.');
+                return;
+            }
+
+            users[username] = {
+                username: username,
+                password: password,
+                notes: {}
+            };
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            currentUser = { username: username };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            showMainApp();
+        }
+
+        // Login function
+        function login(username, password) {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            
+            if (!users[username]) {
+                showError('Username not found. Please sign up.');
+                return;
+            }
+
+            if (users[username].password !== password) {
+                showError('Incorrect password.');
+                return;
+            }
+
+            currentUser = { username: username };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            showMainApp();
+        }
+
+        // Logout function
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                currentUser = null;
+                localStorage.removeItem('currentUser');
+                checkAuth();
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            authError.textContent = message;
+            authError.classList.add('show');
+            setTimeout(() => {
+                authError.classList.remove('show');
+            }, 3000);
+        }
+
+        // Load user notes
+        function loadUserNotes() {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            const userNotes = users[currentUser.username]?.notes || {};
+            
+            notesList.innerHTML = '';
+            const noteIds = Object.keys(userNotes);
+            
+            if (noteIds.length === 0) {
+                notesList.innerHTML = '<p style="color: #7f8c8d; font-size: 0.9rem;">No notes yet. Create your first note!</p>';
+                return;
+            }
+
+            noteIds.reverse().forEach(id => {
+                const note = userNotes[id];
+                const item = document.createElement('div');
+                item.className = 'note-item';
+                
+                const preview = note.content.substring(0, 50) || 'Empty note';
+                const date = new Date(note.timestamp).toLocaleDateString();
+                
+                item.innerHTML = `
+                    <span class="note-preview">${preview}${note.content.length > 50 ? '...' : ''}</span>
+                    <span class="note-meta">${date}</span>
+                    <button class="delete-note" onclick="deleteNote('${id}', event)">🗑️</button>
+                `;
+                
+                item.onclick = (e) => {
+                    if (!e.target.classList.contains('delete-note')) {
+                        loadNote(id);
+                    }
+                };
+                
+                notesList.appendChild(item);
+            });
+        }
+
+        // Create new note
+        function createNewNote() {
+            currentNoteId = generateNoteId();
+            textarea.value = '';
+            updateCharCount();
+            updateUrlDisplay();
+            textarea.focus();
+        }
+
+        // Load specific note
+        function loadNote(id) {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            const note = users[currentUser.username]?.notes[id];
+            
+            if (note) {
+                currentNoteId = id;
+                textarea.value = note.content;
+                updateCharCount();
+                updateUrlDisplay();
+            }
+        }
+
+        // Delete note
+        function deleteNote(id, event) {
+            event.stopPropagation();
+            if (confirm('Delete this note?')) {
+                const users = JSON.parse(localStorage.getItem('users') || '{}');
+                delete users[currentUser.username].notes[id];
+                localStorage.setItem('users', JSON.stringify(users));
+                
+                if (currentNoteId === id) {
+                    createNewNote();
+                }
+                loadUserNotes();
+            }
+        }
+
+        // Save note
+        function saveNote(id, content) {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            if (!users[currentUser.username].notes) {
+                users[currentUser.username].notes = {};
+            }
+            users[currentUser.username].notes[id] = {
+                content: content,
+                timestamp: Date.now()
+            };
+            localStorage.setItem('users', JSON.stringify(users));
+            loadUserNotes();
+        }
+
+        // New note button
+        function newNote() {
+            if (textarea.value && !confirm('Create a new note? Current note will be saved.')) {
+                return;
+            }
+            createNewNote();
+        }
+
+        // Textarea handlers
+        textarea.addEventListener('input', function() {
+            updateCharCount();
+            autoSave();
+        });
+
+        function updateCharCount() {
+            const count = textarea.value.length;
+            charCount.textContent = `${count} character${count !== 1 ? 's' : ''}`;
+        }
+
+        function autoSave() {
+            clearTimeout(saveTimeout);
+            savedIndicator.classList.remove('show');
+            
+            saveTimeout = setTimeout(() => {
+                saveNote(currentNoteId, textarea.value);
+                savedIndicator.classList.add('show');
+                setTimeout(() => {
+                    savedIndicator.classList.remove('show');
+                }, 2000);
+            }, 1000);
+        }
+
+        function generateNoteId() {
+            return Math.random().toString(36).substring(2, 8);
+        }
+
+        function updateUrlDisplay() {
+            noteUrl.textContent = `ReNote.pw/${currentNoteId}`;
+        }
+
+        function copyUrl() {
+            const url = `https://ReNote.pw/${currentNoteId}`;
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.style.background = 'var(--success)';
+                btn.style.color = 'white';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '';
+                    btn.style.color = '';
+                }, 2000);
+            });
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        // Load theme preference
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark');
+        }
+
+        // Initialize app
+        checkAuth();
+    </script>
+</body>
+</html>
